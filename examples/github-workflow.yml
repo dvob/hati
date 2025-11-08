@@ -14,7 +14,7 @@ jobs:
         run: |
           github_token=$( curl -v -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=hati" | jq -r .value)
 
-          response=$( curl -v -X POST \
+          response=$( curl -f -v -X POST \
             -H "Authorization: Bearer $github_token" \
             -H "Accept: text/x-shellscript" \
             "https://hati.yourdomain.com/?project=mytest&permission=push" )
