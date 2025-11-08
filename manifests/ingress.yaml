@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hati
+  labels:
+    app: hati
+spec:
+  ingressClassName: traefik
+  rules:
+  - host: hati.yourdomain.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: hati
+            port:
+              number: 8080

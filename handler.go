@@ -2,15 +2,24 @@ package main
 
 import (
 	"bytes"
-	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math/rand"
 	"net/http"
 	"strings"
 
 	"github.com/coreos/go-oidc"
 )
+
+func randomText(length int) string {
+	const charset = "abcdefghijklmnopqrstuvwxyz"
+	result := make([]byte, length)
+	for i := range result {
+		result[i] = charset[rand.Intn(len(charset))]
+	}
+	return string(result)
+}
 
 func newTokenIssuerHandler(verifier *oidc.IDTokenVerifier, harborClient *harborClient, authorizer Authorizer) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -30,9 +39,6 @@ func newTokenIssuerHandler(verifier *oidc.IDTokenVerifier, harborClient *harborC
 			http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
 			return
 		}
-
-		// TODO: remove
-		fmt.Println(bearerToken)
 
 		project := r.URL.Query().Get("project")
 		if project == "" {
@@ -70,6 +76,9 @@ func newTokenIssuerHandler(verifier *oidc.IDTokenVerifier, harborClient *harborC
 			return
 		}
 
+		claimsOutput, _ := json.MarshalIndent(claims, "", "  ")
+		slog.DebugContext(r.Context(), "claims obtained", "sub", idToken.Subject, "permission", permission, "project", project, "claims", string(claimsOutput))
+
 		ok, err := authorizer(r.Context(), project, permission, claims)
 		if err != nil {
 			slog.ErrorContext(r.Context(), "failed to authorize claims", "sub", idToken.Subject, "permission", permission, "project", project, "err", err)
@@ -89,7 +98,7 @@ func newTokenIssuerHandler(verifier *oidc.IDTokenVerifier, harborClient *harborC
 			Error  string `json:"error,omitempty"`
 		}{}
 
-		nameSuffix := rand.Text()
+		nameSuffix := randomText(8)
 
 		slog.InfoContext(r.Context(), "issue token", "sub", idToken.Subject, "permission", permission, "project", project)
 		robotToken, err := harborClient.IssueRobotToken(r.Context(), RobotTokenRequest{
@@ -97,6 +106,7 @@ func newTokenIssuerHandler(verifier *oidc.IDTokenVerifier, harborClient *harborC
 			Name:        "hati-" + nameSuffix,
 			Description: fmt.Sprintf("Created by hati for sub=%s", idToken.Subject),
 			Days:        1,
+			Permission:  permission,
 		})
 		if err != nil {
 			slog.ErrorContext(r.Context(), "failed to issue token", "err", err)

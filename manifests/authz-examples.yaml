@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hati-authz-cel
+  labels:
+    app: hati
+data:
+  authz.cel: |
+    claims.sub == "project_path:dvob/hati-test:ref_type:branch:ref:main"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hati-authz-js
+  labels:
+    app: hati
+data:
+  authz.js: |
+    function isAuthorized(project, permission, claims) {
+      return claims.sub === "project_path:dvob/hati-test:ref_type:branch:ref:main"
+    }

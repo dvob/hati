@@ -37,7 +37,8 @@ type RobotTokenRequest struct {
 	Description string
 
 	// Days until expiry
-	Days int64
+	Days       int64
+	Permission Permission
 }
 
 type RobotTokenResponse struct {
@@ -50,6 +51,20 @@ type RobotTokenResponse struct {
 func (h *harborClient) IssueRobotToken(ctx context.Context, req RobotTokenRequest) (*RobotTokenResponse, error) {
 	robotClient := h.client.V2().Robot
 
+	accessPermissionList := []*models.Access{
+		{
+			Action:   "pull",
+			Resource: "repository",
+		},
+	}
+
+	if req.Permission == PermissionPush {
+		accessPermissionList = append(accessPermissionList, &models.Access{
+			Action:   "push",
+			Resource: "repository",
+		})
+	}
+
 	// Define the robot account payload
 	createParams := robot.NewCreateRobotParams().WithRobot(&models.RobotCreate{
 		Name:        req.Name,
@@ -60,16 +75,7 @@ func (h *harborClient) IssueRobotToken(ctx context.Context, req RobotTokenReques
 			{
 				Kind:      "project",
 				Namespace: req.Project,
-				Access: []*models.Access{
-					{
-						Action:   "pull",
-						Resource: "repository",
-					},
-					{
-						Action:   "push",
-						Resource: "repository",
-					},
-				},
+				Access:    accessPermissionList,
 			},
 		},
 	})

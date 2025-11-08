@@ -3,10 +3,12 @@ package main
 import (
 	"flag"
 	"fmt"
+	"log/slog"
 )
 
 type Config struct {
 	ListenAddress string `json:"listen_address"`
+	LogLevel      slog.Level
 
 	JWKSURL string `json:"jwks_url"`
 
@@ -63,6 +65,7 @@ func (c *Config) RegisterFlags(fs *flag.FlagSet) {
 	fs.StringVar(&c.HarborPassword, "harbor-password", c.HarborPassword, "Harbor password")
 	fs.BoolVar(&c.SkipAudienceCheck, "skip-audience-check", c.SkipAudienceCheck, "Do not check audience in JWT tokens")
 	fs.StringVar(&c.Audience, "audience", c.Audience, "Expected audience")
+	flag.TextVar(&c.LogLevel, "log-level", &c.LogLevel, "log level (DEBUG, INFO, WARN, ERROR)")
 
 	// Authorizer flags
 	fs.StringVar(&c.CELRule, "cel-rule", c.CELRule, "CEL expression for authorization (e.g. 'claims.sub == \"user@example.com\"')")

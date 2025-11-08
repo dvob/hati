@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hati
+  labels:
+    app: hati
+spec:
+  selector:
+    matchLabels:
+      app: hati
+  template:
+    metadata:
+      labels:
+        app: hati
+    spec:
+      containers:
+      - name: hati
+        image: dvob/hati:latest
+        imagePullPolicy: Always
+        args:
+        # Gitlab
+        - -jwks-url=https://gitlab.com/oauth/discovery/keys
+        # GitHub
+        #- -jwks-url=https://token.actions.githubusercontent.com/.well-known/jwks
+        - -harbor-url=http://harbor-core.harbor.svc.cluster.local
+        - -harbor-user=admin
+        - -log-level=DEBUG
+        - -listen-address=:8080
+        - -skip-audience-check=true
+        - -cel-file=/etc/hati/cel/authz.cel
+        - -js-file=/etc/hati/js/authz.js
+        env:
+        - name: HATI_HARBOR_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: harbor-core
+              key: HARBOR_ADMIN_PASSWORD
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "500m"
+        volumeMounts:
+        - name: cel-authz
+          mountPath: /etc/hati/cel
+          readOnly: true
+        - name: js-authz
+          mountPath: /etc/hati/js
+          readOnly: true
+      volumes:
+      - name: cel-authz
+        configMap:
+          name: hati-authz-cel
+      - name: js-authz
+        configMap:
+          name: hati-authz-js
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hati
+  labels:
+    app: hati
+spec:
+  type: ClusterIP
+  selector:
+    app: hati
+  ports:
+  - port: 8080
+    targetPort: 8080
+    protocol: TCP
+    name: http

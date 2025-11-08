@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -39,6 +40,8 @@ Usage: %s [flags]
 
 	flag.Parse()
 
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.LogLevel})))
+
 	err = cfg.Validate()
 	if err != nil {
 		return err
@@ -66,6 +69,7 @@ Usage: %s [flags]
 
 	tokenIssuerHandler := newTokenIssuerHandler(verifier, harborClient, authorizer)
 
+	slog.Info("starting hati", "addr", cfg.ListenAddress)
 	return http.ListenAndServe(cfg.ListenAddress, tokenIssuerHandler)
 }
 
@@ -107,6 +111,10 @@ func newAuthorizerFromConfig(c *Config) (Authorizer, error) {
 			return nil, err
 		}
 		authorizers = append(authorizers, jsAuthorizer)
+	}
+
+	if len(authorizers) == 0 {
+		return nil, fmt.Errorf("no authorizer configured. specify -cel-file, -cel-rule, -js-file or -js-rule.")
 	}
 
 	return NewAuthorizerChain(authorizers), nil
